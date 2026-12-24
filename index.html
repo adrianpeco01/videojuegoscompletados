@@ -4676,6 +4676,7 @@ let filteredGames = [...games]; // Copia inicial de todos los juegos
 const itemsPerPage = 66;
 
 let currentPage = 1;
+let verTodo = false; // no se guarda: al recargar vuelven las páginas
 function getTotalPages() {
   return Math.ceil(filteredGames.length / itemsPerPage);
 }
@@ -4690,15 +4691,15 @@ if (!isNaN(urlPage) && urlPage >= 1 && urlPage <= getTotalPages()) {
 // Función para mostrar los juegos de la página
 function showPage(page) {
   currentPage = page;
-  location.hash = `page=${page}`;
+  if (!verTodo) location.hash = `page=${page}`;
 
   // Ocultar todos los juegos
   games.forEach(g => g.style.display = 'none');
 
-  // Mostrar solo los juegos filtrados de esta página
+  // En infinito se muestran todos; si no, solo los de la página
   const start = (page - 1) * itemsPerPage;
-  const end = start + itemsPerPage;
-  filteredGames.slice(start, end).forEach(g => g.style.display = 'block');
+  const visibles = verTodo ? filteredGames : filteredGames.slice(start, start + itemsPerPage);
+  visibles.forEach(g => g.style.display = 'block');
 
   renderPagination();
 }
@@ -4706,6 +4707,7 @@ function showPage(page) {
 // Función para renderizar los botones
 function renderPagination() {
   paginationContainer.innerHTML = '';
+    if (verTodo) return; // en infinito no hay botones
 
   const totalPages = getTotalPages(); // 🔹 Calculamos dinámicamente el total
 
@@ -4755,6 +4757,20 @@ function renderPagination() {
       paginationContainer.appendChild(p); // Ellipsis
     }
   });
+    // Botón infinito
+  if (totalPages > 1) {
+    const todo = document.createElement('a');
+    todo.href = '#';
+    todo.textContent = '∞';
+    todo.title = 'Ver todos';
+    todo.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (currentPage === 1) e.stopPropagation(); // ← LÍNEA NUEVA
+      verTodo = true;
+      showPage(1);
+    });
+    paginationContainer.appendChild(todo);
+  }
 }
 
 // Mostrar la página inicial
